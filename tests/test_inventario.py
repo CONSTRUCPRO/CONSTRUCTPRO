@@ -31,16 +31,21 @@ from app.services.inventario_service import InventarioService
 
 
 def salida(cantidad=40, material=115, proyecto=27, motivo="Fundición placa piso 3") -> SalidaCreate:
+    """Salida de 40 bultos de cemento del proyecto 27; se ajusta lo que la prueba pida."""
     return SalidaCreate(proyecto_id=proyecto, material_id=material, cantidad=cantidad, motivo=motivo)
 
 
 class PruebaInventario(unittest.TestCase):
+    """Pruebas de inventario: recepción de la orden, entradas, salidas y consultas."""
 
     def setUp(self):
-        # BD nueva para cada prueba. Proyecto 27, almacenista 15.
-        #   orden 8891: confirmada, 300 bultos del material 115 y 150 unidades del 204
-        #   orden 8892: emitida (el proveedor todavía no confirma)
-        #   orden 8893: anulada
+        """
+        Antes de cada prueba: BD en memoria con el proyecto 27, el almacenista 15 y tres órdenes
+        con el mismo detalle (300 bultos de cemento 115 y 150 varillas 204):
+          - 8891: confirmada, es la que se recibe y entra al inventario.
+          - 8892: emitida (el proveedor todavía no confirma).
+          - 8893: anulada.
+        """
         self.engine = create_engine("sqlite://")
         Base.metadata.create_all(self.engine)
         self.db = Session(self.engine)
@@ -66,6 +71,7 @@ class PruebaInventario(unittest.TestCase):
         self.db.flush()
 
         def orden(oid, cid, estado):
+            """Crea la cadena cotización → aprobación → orden, con su detalle y el estado dado."""
             cot = Cotizacion(id=cid, proyecto_id=27, proveedor_id=8, estado="Aprobada",
                              subtotal=12450000, impuestos=2365500, total=14815500,
                              vigente_hasta=date(2026, 12, 31))
@@ -86,22 +92,26 @@ class PruebaInventario(unittest.TestCase):
         self.servicio = InventarioService(InventarioRepository(self.db))
 
     def tearDown(self):
+        """Cierra la sesión y descarta la BD en memoria."""
         self.db.close()
         self.engine.dispose()
 
     def _recibir_y_entrar(self):
+        """Atajo: registra la recepción de la orden 8891 y luego su entrada al inventario."""
         self.servicio.registrar_recepcion(8891, usuario_id="15")
         return self.servicio.registrar_entrada(EntradaCreate(orden_compra_id=8891), usuario_id="15")
 
     # ── Recepción (RN-112, RN-089) ────────────────────────
 
     def test_registrar_recepcion_guarda_fecha_y_responsable(self):
+        """La recepción guarda quién recibió y cuándo; el estado de la orden no cambia."""
         r = self.servicio.registrar_recepcion(8891, usuario_id="15")
         self.assertEqual(r.recibida_por_id, "15")
         self.assertIsNotNone(r.fecha_recepcion)
         self.assertEqual(r.estado, "confirmada")       # los estados de la HU-21 no cambian
 
     def test_recepcion_solo_de_ordenes_confirmadas_y_una_vez(self):
+        """Solo se reciben órdenes confirmadas, y una sola vez (emitidas y anuladas no)."""
         for orden_id in (8892, 8893):                   # emitida; anulada (RN-089)
             with self.assertRaises(ConflictoEstadoError):
                 self.servicio.registrar_recepcion(orden_id, usuario_id="15")
@@ -110,11 +120,13 @@ class PruebaInventario(unittest.TestCase):
             self.servicio.registrar_recepcion(8891, usuario_id="15")
 
     def test_rn112_la_recepcion_exige_responsable(self):
+        """RN-112: la recepción tiene que tener un responsable."""
         with self.assertRaises(ReglaNegocioError) as ctx:
             self.servicio.registrar_recepcion(8891, usuario_id=None)
         self.assertEqual(ctx.exception.regla, "RN-112")
 
     def test_rn084_una_orden_recibida_no_se_anula(self):
+        """RN-084: una orden con la mercancía ya recibida no se puede anular."""
         repo = OrdenCompraRepository(self.db)
         self.assertEqual(repo.contar_envios(8891), 0)
         self.servicio.registrar_recepcion(8891, usuario_id="15")
@@ -123,6 +135,7 @@ class PruebaInventario(unittest.TestCase):
     # ── Entrada (caso 1 y caso 3, RN-121) ─────────────────
 
     def test_entrada_suma_las_cantidades_de_la_orden(self):
+        """La entrada suma lo que trae la orden y la deja como documento de origen."""
         e = self._recibir_y_entrar()
         self.assertEqual(len(e.movimientos), 2)
         cemento = e.movimientos[0]
@@ -135,23 +148,27 @@ class PruebaInventario(unittest.TestCase):
         self.assertTrue(all(i.fecha_actualizacion for i in items))
 
     def test_rn121_sin_recepcion_no_hay_entrada(self):
+        """RN-121: no hay entrada al inventario sin la recepción confirmada."""
         with self.assertRaises(ConflictoEstadoError) as ctx:
             self.servicio.registrar_entrada(EntradaCreate(orden_compra_id=8891), usuario_id="15")
         self.assertEqual(ctx.exception.regla, "RN-121")
         self.assertEqual(ctx.exception.codigo, "NEG_RECEPCION_NO_CONFIRMADA")
 
     def test_una_orden_entra_una_sola_vez(self):
+        """Una misma orden no puede entrar dos veces al inventario."""
         self._recibir_y_entrar()
         with self.assertRaises(ConflictoEstadoError):
             self.servicio.registrar_entrada(EntradaCreate(orden_compra_id=8891), usuario_id="15")
 
     def test_entrada_de_orden_inexistente(self):
+        """La entrada de una orden que no existe da 404."""
         with self.assertRaises(RecursoNoEncontradoError):
             self.servicio.registrar_entrada(EntradaCreate(orden_compra_id=999), usuario_id="15")
 
     # ── Salida (caso 2 y caso 4, RN-122) ──────────────────
 
     def test_salida_descuenta_la_existencia(self):
+        """La salida hacia la obra descuenta la existencia (300 → 260) y guarda el motivo."""
         self._recibir_y_entrar()
         s = self.servicio.registrar_salida(salida(40), usuario_id="15")
         self.assertEqual((s.tipo, s.cantidad, s.unidad), ("salida", 40, "bulto"))
@@ -160,6 +177,7 @@ class PruebaInventario(unittest.TestCase):
         self.assertIsNone(s.orden_compra_id)
 
     def test_rn122_no_sale_mas_de_lo_que_hay(self):
+        """RN-122: no se puede sacar más de lo que hay en existencia."""
         self._recibir_y_entrar()
         self.servicio.registrar_salida(salida(40), usuario_id="15")
         with self.assertRaises(ReglaNegocioError) as ctx:
@@ -169,11 +187,13 @@ class PruebaInventario(unittest.TestCase):
         self.assertEqual(ctx.exception.mensaje, "Se solicitaron 400 bultos y solo hay 260 disponibles.")
 
     def test_rn122_material_sin_inventario(self):
+        """RN-122: tampoco se saca un material que nunca ha entrado al proyecto."""
         with self.assertRaises(ReglaNegocioError) as ctx:
             self.servicio.registrar_salida(salida(1), usuario_id="15")
         self.assertEqual(ctx.exception.regla, "RN-122")
 
     def test_cantidad_mayor_que_cero(self):
+        """La cantidad de la salida tiene que ser mayor que cero."""
         self._recibir_y_entrar()
         for cantidad in (0, -5):
             with self.assertRaises(ReglaNegocioError) as ctx:
@@ -181,6 +201,7 @@ class PruebaInventario(unittest.TestCase):
             self.assertEqual(ctx.exception.campo, "cantidad")
 
     def test_salida_de_proyecto_o_material_inexistente(self):
+        """Una salida de un proyecto o material que no existe da 404."""
         with self.assertRaises(RecursoNoEncontradoError):
             self.servicio.registrar_salida(salida(proyecto=99), usuario_id="15")
         with self.assertRaises(RecursoNoEncontradoError):
@@ -189,11 +210,13 @@ class PruebaInventario(unittest.TestCase):
     # ── Consultas y respuesta sin datos ───────────────────
 
     def test_proyecto_sin_inventario_devuelve_lista_vacia(self):
+        """Un proyecto sin inventario devuelve una lista vacía, no un error."""
         items, paginacion = self.servicio.existencias(27, 1, 20)
         self.assertEqual(items, [])
         self.assertEqual(paginacion["total_registros"], 0)
 
     def test_movimientos_quedan_para_la_trazabilidad(self):
+        """Cada entrada y salida queda registrada como movimiento y se puede filtrar por tipo."""
         self._recibir_y_entrar()
         self.servicio.registrar_salida(salida(40), usuario_id="15")
         items, paginacion = self.servicio.movimientos(27, 115, None, 1, 20)
