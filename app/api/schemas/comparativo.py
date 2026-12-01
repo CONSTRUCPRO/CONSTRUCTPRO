@@ -93,11 +93,13 @@ class ComparativoResponse(BaseModel):
             material_id=str(c.material_id),
             unidad=c.unidad,
             cantidad=c.cantidad,
+            # Si el GET filtró u ordenó las ofertas, se muestran esas; si no, todas
             ofertas=[OfertaComparativoResponse.desde_modelo(o)
                      for o in (c.ofertas if ofertas is None else ofertas)],
             precio_minimo=float(c.precio_minimo),
             precio_maximo=float(c.precio_maximo),
             estado=c.estado,
+            # Mientras no se elija un proveedor, la selección y el ahorro salen en null
             proveedor_seleccionado_id=(None if c.proveedor_seleccionado_id is None
                                        else str(c.proveedor_seleccionado_id)),
             precio_seleccionado=_dinero(c.precio_seleccionado),
