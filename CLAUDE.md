@@ -45,6 +45,8 @@ Orden de trabajo de Jaime: base común → HU-03 → HU-01 → HU-02 → HU-05 �
 ## 3. Ramas y flujo de trabajo (obligatorio)
 
 - `main` y `staging`: solo para entregas. Nunca se trabaja ni se hace push directo ahí.
+  **A `main` no se lleva nada:** eso lo maneja el profesor. Lo que se entrega llega hasta `staging`
+  con un PR desde `testing`.
 - `testing`: rama donde el compañero prueba las HU ya integradas. Solo recibe PR desde `development`.
 - `development`: integración. **No se hace push directo**: todo entra por pull request.
 - Una rama por HU, que sale de `development` actualizado:
@@ -173,7 +175,7 @@ cambia, manda el código del repo.
 `development`. Si al integrar quedan dos "heads" (`alembic heads` muestra dos), se resuelve con
 `alembic merge heads -m "merge"`. Cada PR incluye su propia migración.
 
-## 6. Estado del proyecto (actualizado el 25-11-2026)
+## 6. Estado del proyecto (actualizado el 30-11-2026)
 
 El código del taller que estaba en la raíz (`api/`, `service/`, `domain/`, `repository/`) **ya se eliminó**
 en el PR de la HU-09. Todo vive en `app/`.
@@ -181,27 +183,32 @@ en el PR de la HU-09. Todo vive en `app/`.
 | HU | Responsable | Estado | PR |
 |---|---|---|---|
 | Base del proyecto, schemas y base común | Jaime | En `development` y `testing` | #16, #17, #18 |
-| HU-03 Roles y Permisos (#3) | Jaime | En `testing` | #19 |
-| HU-09 Catálogo de Materiales (#6) | Alejandro | En `testing` | #20 |
-| HU-10 Gestión de Proveedores (#7) | Alejandro | En `testing` | #21 |
-| HU-01 Gestión de Usuarios (#2) | Jaime | En `testing` | #23 |
-| HU-11 Relación Material–Proveedor (#8) | Alejandro | En `testing` | #24 |
-| HU-05 Gestión de Proyectos (#4) | Jaime | En `testing` | #28 |
-| HU-06 Presupuesto del Proyecto (#5) | Jaime | En `testing` | #30 |
-| HU-02 Autenticación con Token (#1) | Jaime | En `testing` | #32 |
-| HU-12 Registro de Solicitud de Materiales (#9) | Alejandro | En `testing` | #35 |
-| HU-16 Comparativo de Precios (#10) | Alejandro | En `testing` | #37 |
-| HU-17 Generación de Cotización (#11) | Alejandro | En `testing` | #39 |
-| HU-20 Decisión de Aprobación (#12) | Jaime | En `testing` | #41 |
-| HU-21 Generación de Orden de Compra (#13) | Jaime | En `testing` | #43 |
-| HU-23 Registro y Control de Pagos (#14) | Alejandro | En `testing` | #45 |
-| HU-29 Entradas y Salidas de Inventario (#15) | Alejandro | En `testing` | #46 |
+| HU-03 Roles y Permisos (#3) | Jaime | Done | #19 |
+| HU-09 Catálogo de Materiales (#6) | Alejandro | Done | #20 |
+| HU-10 Gestión de Proveedores (#7) | Alejandro | Done | #21 |
+| HU-01 Gestión de Usuarios (#2) | Jaime | Done | #23 |
+| HU-11 Relación Material–Proveedor (#8) | Alejandro | Done | #24 |
+| HU-05 Gestión de Proyectos (#4) | Jaime | Done | #28 |
+| HU-06 Presupuesto del Proyecto (#5) | Jaime | Done | #30 |
+| HU-02 Autenticación con Token (#1) | Jaime | Done | #32 |
+| HU-12 Registro de Solicitud de Materiales (#9) | Alejandro | Done | #35 |
+| HU-16 Comparativo de Precios (#10) | Alejandro | Done | #37 |
+| HU-17 Generación de Cotización (#11) | Alejandro | Done | #39 |
+| HU-20 Decisión de Aprobación (#12) | Jaime | Done | #41 |
+| HU-21 Generación de Orden de Compra (#13) | Jaime | Done | #43 |
+| HU-23 Registro y Control de Pagos (#14) | Alejandro | Done | #45 |
+| HU-29 Entradas y Salidas de Inventario (#15) | Alejandro | Done | #46 |
 | Revisión general (cierre de orden, RN-045, sobre en `/` y `/health`, 404/405) | Jaime | En `testing` | #48 |
 | Comentarios en todo el código | Jaime | En `testing` | #50 |
 | Guías del profesor (`/health`, `.env`, README) y schemas en `app/api/schemas` | Jaime | En `testing` | #51, #52 |
-| Formato de respuesta del docente `{message, data, success}` (#54) | Jaime | En curso | — |
+| Formato de respuesta del docente `{message, data, success}` (#54) | Jaime | Done | #55, #57 |
 
-PR de `development` → `testing`: #22, #25, #29, #31, #34, #36, #38, #40, #42, #44, #47, #49 y #53 (uno por cada integración).
+PR de `development` → `testing`: #22, #25, #29, #31, #34, #36, #38, #40, #42, #44, #47, #49, #53 y #57 (uno por cada integración).
+PR de `testing` → `staging`: #56 (entrega de la actividad del 30-11, todavía con el formato anterior).
+
+"Done" = la HU pasó las pruebas funcionales cruzadas en `testing` y su evidencia (Word con un pantallazo
+por caso) quedó adjunta como comentario en su issue. Jaime probó las 8 HU de Alejandro (58 pruebas) y
+Alejandro probó las 7 de Jaime y la #54.
 
 **Migraciones (un solo head):** `a3f1c9e2b7d4` HU-03 → `246dbe7806b2` HU-09 → `c6694196e06d` HU-10 →
 `173f32cdf2cd` HU-01 → `9dcb06782bba` HU-11 → `e4a0a96d3d9a` permisos Coordinador → `02a74136ff30` HU-05 →
@@ -235,13 +242,19 @@ PR de `development` → `testing`: #22, #25, #29, #31, #34, #36, #38, #40, #42, 
 3. Formato del sobre: resuelto en el issue #54. El profesor confirmó su plantilla `{message, data, success}`
    y se cambió solo en la base común (`app/core/respuestas.py`, `app/api/schemas/respuesta.py`,
    `app/core/errores.py`). Punto de retorno: tag `antes-de-formato-profesor`.
-4. Las 15 HU están terminadas y en `testing`. Falta: pruebas funcionales con capturas y la
-   documentación final. Ciclo completo de una compra: solicitud → comparativo → cotización → enviar →
+4. Las 15 HU y la #54 están probadas y en Done (evidencias en cada issue). Falta: la documentación
+   final para estudiar el proyecto. Ciclo completo de una compra: solicitud → comparativo → cotización → enviar →
    aprobar → orden → `/confirmar` → pago(s) y `/recepcion` (en cualquier orden) → entrada al inventario.
    Con el pago completo y la recepción, la orden pasa sola a `cerrada`.
 5. Tope de aprobación del Coordinador (RN-076): `TOPE_APROBACION_COORDINADOR` en `.env`
    (10.000.000 COP por defecto). Por encima solo aprueba el Director.
 6. RN-045: una solicitud con cotización aprobada no se edita ni se anula (409).
+7. RN-068: el presupuesto se compromete al APROBAR la compra (HU-20), no al enviarla (HU-17). Ninguna
+   historia pide hacerlo al enviar y así no queda plata bloqueada en compras rechazadas. Decisión del
+   equipo (30-11-2026); explicada en `app/domain/presupuesto.py` y `app/domain/aprobacion.py`.
+8. Roles por defecto: 1 Administrador, 2 Coordinador, 3 Director, 4 Empleado. El Coordinador solo
+   consulta el Inventario: la recepción y las entradas las registra el Empleado. RN-073: quien solicitó
+   los materiales o envió la cotización no puede aprobarla.
 
 **Notas de entorno:**
 - Después de un pull que cambie `requirements.txt`: `pip install -r requirements.txt` (con el venv activo)

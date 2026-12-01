@@ -12,8 +12,10 @@
 #
 # Métodos para otras HU (no reimplementar, llamarlos):
 #   RN-066  verificar_saldo(monto): una compra no se aprueba si supera el saldo (HU-20).
-#   RN-068  comprometer(monto): reserva el valor al enviar la compra a aprobación (HU-17/HU-20).
-#   RN-069  liberar(monto): devuelve lo comprometido si la compra se rechaza o anula (HU-20).
+#   RN-068  comprometer(monto): reserva el valor cuando la compra se APRUEBA (HU-20). Se hace al
+#           aprobar y no al enviar (HU-17) para no dejar plata bloqueada en compras que se rechazan.
+#   RN-069  liberar(monto): devuelve lo comprometido cuando se anula la orden de compra (HU-21).
+#           Una compra rechazada no necesita liberarse: nunca llegó a comprometerse.
 #           ejecutar(monto): pasa de comprometido a ejecutado al registrar el pago (HU-23).
 #
 # Nota: este módulo NO importa proyecto.py (la relación usa el texto "Proyecto"); es
@@ -126,7 +128,7 @@ class Presupuesto(Base):
         self.comprometido = (self.comprometido or Decimal("0")) + a_dinero(monto)
 
     def liberar(self, monto: float) -> None:
-        """RN-069: devuelve al saldo lo comprometido por una compra rechazada o anulada."""
+        """RN-069: devuelve al saldo lo comprometido por una orden de compra anulada (HU-21)."""
         self.comprometido = max(Decimal("0"), (self.comprometido or Decimal("0")) - a_dinero(monto))
 
     def ejecutar(self, monto: float) -> None:
