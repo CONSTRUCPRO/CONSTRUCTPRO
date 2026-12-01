@@ -31,7 +31,12 @@ ADMIN_DOCUMENTO = "1000000001"
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
+    """
+    HU-02: crea la tabla de sesiones, agrega el bloqueo por intentos y crea el administrador
+    inicial.
+    """
+    # Tabla sesiones: una por cada login. Guarda solo el hash del token de renovación y si la
+    # sesión sigue abierta (el logout la cierra).
     op.create_table('sesiones',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('usuario_id', sa.Integer(), nullable=False),
@@ -45,6 +50,8 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('token_renovacion_hash')
     )
+    # Columnas nuevas en usuarios para el bloqueo por intentos fallidos (RN-007).
+    # batch_alter_table porque SQLite no deja modificar tablas directamente.
     with op.batch_alter_table('usuarios', schema=None) as batch_op:
         # server_default="0": los usuarios que ya existen quedan con 0 intentos
         batch_op.add_column(sa.Column('intentos_fallidos', sa.Integer(), nullable=False,
@@ -71,7 +78,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
+    """
+    Deshace la migración: borra las sesiones, el administrador inicial y las columnas de bloqueo.
+    """
     op.drop_table('sesiones')
     op.execute(sa.text(f"DELETE FROM usuarios WHERE lower(correo) = '{ADMIN_CORREO}' "
                        f"AND numero_documento = '{ADMIN_DOCUMENTO}'"))
