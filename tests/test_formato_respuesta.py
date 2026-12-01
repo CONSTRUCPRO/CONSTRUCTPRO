@@ -32,11 +32,13 @@ def llamar(metodo: str, ruta: str, cuerpo=None, token: str = None, crudo: bytes 
     Hace una petición a la app sin servidor (protocolo ASGI) y devuelve
     (código HTTP, encabezados, JSON de la respuesta o None si no tiene cuerpo).
     """
+    # Se separa la ruta de los parámetros (?pagina=1...) y se arman el cuerpo y los encabezados
     ruta, _, consulta = ruta.partition("?")
     datos = crudo if crudo is not None else (json.dumps(cuerpo).encode() if cuerpo is not None else b"")
     encabezados = [(b"host", b"prueba"), (b"content-type", b"application/json")]
     if token:
         encabezados.append((b"authorization", f"Bearer {token}".encode()))
+    # El "alcance" (scope) es lo que un servidor como uvicorn le pasa a la app en cada petición
     alcance = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
                "method": metodo, "scheme": "http", "path": ruta, "raw_path": ruta.encode(),
                "query_string": consulta.encode(), "root_path": "", "headers": encabezados,
@@ -61,6 +63,7 @@ def llamar(metodo: str, ruta: str, cuerpo=None, token: str = None, crudo: bytes 
         await app(alcance, recibir, enviar)
         return mensajes
 
+    # La respuesta llega por partes: primero el código y los encabezados, después el cuerpo
     mensajes = asyncio.run(ejecutar())
     inicio = next(m for m in mensajes if m["type"] == "http.response.start")
     cuerpo_resp = b"".join(m.get("body", b"") for m in mensajes if m["type"] == "http.response.body")
@@ -128,6 +131,7 @@ class PruebaFormatoEnLaApi(unittest.TestCase):
             finally:
                 db.close()
 
+        # Desde aquí toda petición a la app usa la BD en memoria; se inicia sesión una sola vez
         app.dependency_overrides[get_db] = bd_de_prueba
         _, _, login = llamar("POST", "/api/v1/auth/login",
                              {"correo": "laura@construpro.co", "contrasena": "Construpro2026"})

@@ -86,6 +86,7 @@ class PruebaInventario(unittest.TestCase):
                                       subtotal=3900000)]
             return [cot, apr, o]
 
+        # Una orden por cada estado que hay que probar: confirmada, emitida y anulada
         self.db.add_all([*orden(8891, 1, "confirmada"), *orden(8892, 2, "emitida"),
                          *orden(8893, 3, "anulada")])
         self.db.commit()

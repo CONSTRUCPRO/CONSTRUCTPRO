@@ -78,6 +78,7 @@ class PruebaPago(unittest.TestCase):
                                           proyecto_id=27, estado=estado, subtotal=12450000,
                                           impuestos=2365500, valor_total=14815500)]
 
+        # 8891 confirmada (ya se le puede pagar) y 8892 emitida (todavía no)
         self.db.add_all([*orden(8891, 1, "confirmada"), *orden(8892, 2, "emitida")])
         self.db.commit()
         self.servicio = PagoService(PagoRepository(self.db))
