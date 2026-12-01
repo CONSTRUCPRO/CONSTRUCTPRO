@@ -80,12 +80,13 @@ class OrdenCompraResponse(BaseModel):
             aprobacion_id=str(o.aprobacion_id),
             cotizacion_id=str(o.cotizacion_id),
             proveedor_id=str(o.proveedor_id),
-            proveedor=o.proveedor.razon_social,
+            proveedor=o.proveedor.razon_social,      # el nombre, sin otra consulta
             proyecto_id=str(o.proyecto_id),
             estado=o.estado,
             subtotal=float(o.subtotal),
             impuestos=float(o.impuestos),
             valor_total=float(o.valor_total),
+            # Una fecha por cada cambio de estado; salen en null mientras ese cambio no pase
             fecha_emision=fecha_iso(o.fecha_emision),
             fecha_confirmacion=fecha_iso(o.fecha_confirmacion),
             fecha_anulacion=fecha_iso(o.fecha_anulacion),

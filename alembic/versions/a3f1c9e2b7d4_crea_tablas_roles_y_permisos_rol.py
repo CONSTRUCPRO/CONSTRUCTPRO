@@ -46,7 +46,10 @@ ROLES_INICIALES = [
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
+    """
+    HU-03: crea las tablas de roles y permisos y carga los 4 roles por defecto con sus permisos.
+    """
+    # Tabla roles: los perfiles del sistema; el nombre no se repite.
     roles = op.create_table('roles',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('nombre', sa.String(length=60), nullable=False),
@@ -56,6 +59,8 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('nombre')
     )
+    # Tabla permisos_rol: qué acción puede hacer cada rol en cada módulo. Si se borra el
+    # rol, se borran sus permisos (CASCADE).
     permisos_rol = op.create_table('permisos_rol',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('rol_id', sa.Integer(), nullable=False),
@@ -82,6 +87,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
+    """
+    Deshace la migración: borra los permisos y luego los roles (los permisos dependen del rol).
+    """
     op.drop_table('permisos_rol')
     op.drop_table('roles')

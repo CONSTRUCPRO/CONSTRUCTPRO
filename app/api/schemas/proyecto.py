@@ -168,6 +168,7 @@ class ProyectoResponse(BaseModel):
 
         Las fechas de inicio y fin salen como AAAA-MM-DD.
         """
+        # La ubicación es opcional al crear el proyecto: si no la tiene, sale en null
         ubicacion = None
         if p.tiene_ubicacion():
             ubicacion = UbicacionResponse(direccion=p.direccion, ciudad=p.ciudad,
@@ -180,7 +181,7 @@ class ProyectoResponse(BaseModel):
             fecha_inicio=fecha_iso(p.fecha_inicio),
             fecha_fin_estimada=fecha_iso(p.fecha_fin_estimada),
             responsable_id=str(p.responsable_id),
-            responsable=p.responsable.nombre_completo,
+            responsable=p.responsable.nombre_completo,   # el nombre, sin otra consulta
             estado=p.estado,
             ubicacion=ubicacion,
             fecha_registro=fecha_iso(p.fecha_registro),
