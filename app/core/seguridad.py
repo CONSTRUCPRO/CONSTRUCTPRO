@@ -113,12 +113,16 @@ def requiere_permiso(modulo: str, accion: str):
     from app.repositories.rol_repository import RolRepository
     from app.services.rol_service import RolService
 
+    # requiere_permiso no es la dependencia en sí: arma y devuelve esta función, que ya
+    # "recuerda" el módulo y la acción. FastAPI la ejecuta en cada petición, después de
+    # validar el token.
     def verificador(usuario: UsuarioActual = Depends(obtener_usuario_actual),
                     db: Session = Depends(get_db)) -> UsuarioActual:
         """
         Deja pasar solo si el rol del usuario tiene el permiso (módulo, acción) en la tabla
         permisos_rol de la HU-03; si no, 403 AUT_SIN_PERMISO.
         """
+        # Se busca el rol vigente en la BD (RN-010) y se revisa su tabla de permisos
         if not RolService(RolRepository(db)).rol_tiene_permiso(usuario.rol, modulo, accion):
             raise PermisoDenegadoError(
                 f"El rol {usuario.rol} no tiene permiso para '{accion}' en el módulo {modulo}."

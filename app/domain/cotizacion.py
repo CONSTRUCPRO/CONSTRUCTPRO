@@ -89,12 +89,14 @@ class Cotizacion(Base):
     @staticmethod
     def validar_comparativos(comparativos: list[Comparativo]) -> None:
         """RN-063 (comparativo vigente) y RN-061 (un proyecto y un proveedor)."""
+        # 1. Cada comparativo debe tener proveedor elegido y su solicitud seguir pendiente
         for c in comparativos:
             if c.estado != ESTADO_SELECCIONADO or not c.solicitud.es_pendiente():
                 raise ReglaNegocioError(
                     "RN-063", f"El comparativo {c.id} no está vigente: debe tener una oferta "
                               f"seleccionada y su solicitud debe estar pendiente.",
                     campo="comparativo_ids")
+        # 2. Todos del mismo proyecto y proveedor: si el conjunto tiene más de uno, vienen mezclados
         proyectos = {c.solicitud.proyecto_id for c in comparativos}
         proveedores = {c.proveedor_seleccionado_id for c in comparativos}
         if len(proyectos) > 1 or len(proveedores) > 1:
@@ -102,6 +104,7 @@ class Cotizacion(Base):
                 "RN-061", "Una cotización pertenece a un solo proyecto y un solo proveedor; los "
                           "comparativos enviados son de varios proyectos o proveedores.",
                 campo="comparativo_ids")
+        # 3. Un mismo material no puede venir en dos comparativos de la misma cotización
         materiales = [c.material_id for c in comparativos]
         if len(materiales) != len(set(materiales)):
             raise ReglaNegocioError(

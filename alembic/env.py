@@ -1,3 +1,9 @@
+# alembic/env.py
+# Configuración de Alembic: lo ejecuta `alembic upgrade head` (y `alembic revision
+# --autogenerate`) antes de correr las migraciones de alembic/versions/.
+#   1. Toma la URL de la BD del .env (settings.DATABASE_URL), no de alembic.ini.
+#   2. Importa todos los modelos de app/domain/ para que Alembic conozca las tablas.
+#   3. Corre las migraciones pendientes, en modo online (conectado a la BD) u offline.
 import importlib
 import pkgutil
 from logging.config import fileConfig
@@ -27,6 +33,10 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
+    """
+    Modo offline (`alembic upgrade head --sql`): no se conecta a la BD, solo genera el SQL
+    de las migraciones para revisarlo.
+    """
     url = config.get_main_option("sqlalchemy.url")
     context.configure(
         url=url,
@@ -40,6 +50,10 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
+    """
+    Modo normal: se conecta a la BD del .env y aplica las migraciones pendientes dentro de
+    una transacción.
+    """
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
